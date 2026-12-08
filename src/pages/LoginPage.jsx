@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ArrowRight, Box, CheckCircle2, LockKeyhole, Mail, PackageCheck, ShieldCheck, Truck } from "lucide-react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { apiRequest } from "../services/api";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("alex@example.com");
@@ -9,25 +10,53 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const { customer, login } = useAuth();
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
   if (customer) return <Navigate to="/my-parcels" replace />;
 
-  function handleSubmit(event) {
+
+  async function handleSubmit(event) {
     event.preventDefault();
+
     if (!email.trim() || !password.trim()) {
       setError("Please enter your email and password.");
       return;
     }
-    const isAgent = email.toLowerCase().includes("agent");
-    const name = isAgent ? "Jordan Lee" : (email.split("@")[0] || "Alex").replace(/[._-]/g, " ");
-    login(
-      { name: name.replace(/\b\w/g, (letter) => letter.toUpperCase()), email },
-      "demo-jwt-token-task1",
-      isAgent ? "agent" : "customer"
-    );
-    navigate(isAgent ? "/agent" : "/my-parcels");
+
+    setError("");
+    setLoading(true);
+
+    try {
+      const { response, data } = await apiRequest(
+        "/api/v1/auth/login",
+        {
+          method: "POST",
+          body: JSON.stringify({ email, password }),
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(data.message || "Login failed. Please try again.");
+      }
+
+      const user = data.customer;
+      const token = data.token;
+
+      if (!user || !token) {
+        throw new Error("Invalid login response from server.");
+      }
+
+      login(user, token, user.role);
+
+      navigate(user.role === "agent" ? "/agent" : "/my-parcels");
+    } catch (err) {
+      setError(err.message || "Unable to connect to server.");
+    } finally {
+      setLoading(false);
+    }
   }
+
 
   return (
     <section className="login-layout">
@@ -61,7 +90,10 @@ export default function LoginPage() {
             <div className="label-row"><label htmlFor="password">Password</label><span className="muted-small">Demo sign-in</span></div>
             <div className="input-wrap"><LockKeyhole size={17} /><input id="password" type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password" /><button type="button" className="show-password" onClick={() => setShowPassword(!showPassword)}>{showPassword ? "Hide" : "Show"}</button></div>
             {error && <p className="form-error">{error}</p>}
-            <button className="primary-button full-button" type="submit">Sign in <ArrowRight size={17} /></button>
+            <button className="primary-button full-button" type="submit" disabled={loading}>
+              {loading ? "Signing in..." : "Sign in"}
+              {!loading && <ArrowRight size={17} />}
+            </button>
           </form>
 
           <div className="demo-note"><CheckCircle2 size={16} /><span><strong>Exam demo:</strong> any email/password works. Use an email containing <code>agent</code> to preview the agent role.</span></div>
