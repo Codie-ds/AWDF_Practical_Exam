@@ -158,3 +158,13 @@ Practical_Exam/
 | `backend/` | `npm start` | Start the API with Node |
 
 Keep both `.env` files private and out of Git. No Git commit or push is created by these setup instructions.
+
+## Working ScreenShots
+<img width="1456" height="834" alt="image" src="https://github.com/user-attachments/assets/6f995cef-5fcf-4e60-aac9-7638fdb2f7e9" />
+<img width="1204" height="990" alt="image" src="https://github.com/user-attachments/assets/366572e9-a9e3-4d2c-98d9-48dadd0922bc" />
+<img width="1204" height="989" alt="image" src="https://github.com/user-attachments/assets/b28e2973-66e7-4056-956a-b015829c5989" />
+<img width="1204" height="994" alt="image" src="https://github.com/user-attachments/assets/e30f618c-f607-4c15-a2f3-a28ac6e4febf" />
+<img width="1204" height="987" alt="image" src="https://github.com/user-attachments/assets/d69130d3-4b0e-403e-a7a0-8f544c72bea3" />
+<img width="1456" height="834" alt="image" src="https://github.com/user-attachments/assets/abd2edd7-1122-4838-841e-69620ac7e129" />
+<img width="1456" height="834" alt="image" src="https://github.com/user-attachments/assets/e54942e9-70ef-4a06-833b-3c6db3425f0f" />
+<img width="1456" height="834" alt="image" src="https://github.com/user-attachments/assets/cbedf4a8-1efc-423a-a848-a0bfd65a666b" />
