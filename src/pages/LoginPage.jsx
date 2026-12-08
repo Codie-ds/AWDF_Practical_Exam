@@ -5,22 +5,26 @@ import { useAuth } from "../context/AuthContext";
 import { apiRequest } from "../services/api";
 
 export default function LoginPage() {
-  const [email, setEmail] = useState("alex@example.com");
-  const [password, setPassword] = useState("swiftparcel");
+  const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [registering, setRegistering] = useState(false);
+  const [notice, setNotice] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const { customer, login } = useAuth();
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  if (customer) return <Navigate to="/my-parcels" replace />;
+  if (customer) return <Navigate to={customer.role === "agent" ? "/agent" : "/my-parcels"} replace />;
 
 
   async function handleSubmit(event) {
     event.preventDefault();
 
-    if (!email.trim() || !password.trim()) {
-      setError("Please enter your email and password.");
+    if (!email.trim() || !password || (registering && (!name.trim() || password.length < 8))) {
+      setError(registering ? "Enter your name, email, and a password with at least 8 characters." : "Please enter your email and password.");
       return;
     }
 
@@ -29,10 +33,10 @@ export default function LoginPage() {
 
     try {
       const { response, data } = await apiRequest(
-        "/api/v1/auth/login",
+        registering ? "/api/v1/auth/register" : "/api/v1/auth/login",
         {
           method: "POST",
-          body: JSON.stringify({ email, password }),
+          body: JSON.stringify(registering ? { name, email, password, ...(phone.trim() ? { phone: phone.trim() } : {}) } : { email, password }),
         }
       );
 
@@ -40,6 +44,12 @@ export default function LoginPage() {
         throw new Error(data.message || "Login failed. Please try again.");
       }
 
+      if (registering) {
+        setNotice("Account created. Sign in with your new credentials.");
+        setRegistering(false);
+        setPassword("");
+        return;
+      }
       const user = data.customer;
       const token = data.token;
 
@@ -47,7 +57,7 @@ export default function LoginPage() {
         throw new Error("Invalid login response from server.");
       }
 
-      login(user, token, user.role);
+      login(user, token);
 
       navigate(user.role === "agent" ? "/agent" : "/my-parcels");
     } catch (err) {
@@ -81,22 +91,29 @@ export default function LoginPage() {
         <div className="login-card">
           <div className="form-icon"><ShieldCheck size={22} /></div>
           <span className="eyebrow">WELCOME TO SWIFTPARCEL</span>
-          <h2>Good to see you.</h2>
-          <p className="form-intro">Sign in to manage your deliveries and keep every journey on track.</p>
+          <h2>{registering ? "Create your account." : "Good to see you."}</h2>
+          <p className="form-intro">{registering ? "Create a customer account to book and manage deliveries." : "Sign in to manage your deliveries and keep every journey on track."}</p>
 
           <form onSubmit={handleSubmit} className="auth-form">
+            {registering && <><label htmlFor="name">Full name</label><div className="input-wrap"><input id="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required placeholder="Your name" /></div></>}
             <label htmlFor="email">Email address</label>
-            <div className="input-wrap"><Mail size={17} /><input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /></div>
-            <div className="label-row"><label htmlFor="password">Password</label><span className="muted-small">Demo sign-in</span></div>
-            <div className="input-wrap"><LockKeyhole size={17} /><input id="password" type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password" /><button type="button" className="show-password" onClick={() => setShowPassword(!showPassword)}>{showPassword ? "Hide" : "Show"}</button></div>
+            <div className="input-wrap"><Mail size={17} /><input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com" required /></div>
+            {registering && <><label htmlFor="phone">Phone (optional)</label><div className="input-wrap"><input id="phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" placeholder="Phone number" /></div></>}
+            <div className="label-row"><label htmlFor="password">Password</label>{registering && <span className="muted-small">At least 8 characters</span>}</div>
+            <div className="input-wrap"><LockKeyhole size={17} /><input id="password" type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={registering ? "new-password" : "current-password"} placeholder="Enter your password" required minLength={registering ? 8 : undefined} /><button type="button" className="show-password" onClick={() => setShowPassword(!showPassword)}>{showPassword ? "Hide" : "Show"}</button></div>
             {error && <p className="form-error">{error}</p>}
+            {notice && <p className="success-message" role="status">{notice}</p>}
             <button className="primary-button full-button" type="submit" disabled={loading}>
-              {loading ? "Signing in..." : "Sign in"}
+              {loading ? (registering ? "Creating account..." : "Signing in...") : (registering ? "Create account" : "Sign in")}
               {!loading && <ArrowRight size={17} />}
             </button>
           </form>
 
-          <div className="demo-note"><CheckCircle2 size={16} /><span><strong>Exam demo:</strong> any email/password works. Use an email containing <code>agent</code> to preview the agent role.</span></div>
+          <button type="button" className="text-link auth-mode-toggle" onClick={() => { setRegistering((value) => !value); setError(""); setNotice(""); }}>
+            {registering ? "Already registered? Sign in" : "New to SwiftParcel? Create an account"}
+          </button>
+
+          <div className="demo-note"><CheckCircle2 size={16} /><span>New accounts are created as customers. Agent access is assigned securely by an administrator.</span></div>
         </div>
         <div className="login-assurance"><ShieldCheck size={15} /> Your information is protected and secure</div>
       </div>

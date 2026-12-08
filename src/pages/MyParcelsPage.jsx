@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { ArrowRight, Package, Plus, Search } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import ParcelCard from "../components/ParcelCard";
 import { useAuth } from "../context/AuthContext";
 import { apiRequest } from "../services/api";
@@ -22,9 +22,10 @@ export default function MyParcelsPage() {
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [cancelling, setCancelling] = useState("");
+  const [actionError, setActionError] = useState("");
 
-  const { token, logout } = useAuth();
-  const navigate = useNavigate();
+  const { customer } = useAuth();
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -36,26 +37,19 @@ export default function MyParcelsPage() {
       try {
         const { response, data } = await apiRequest(
           "/api/v1/parcels/my",
-          { method: "GET" },
-          token
+          { method: "GET", authRequired: true }
         );
 
-        if (response.status === 401) {
-          logout();
-          navigate("/", { replace: true });
-          return;
-        }
-
         if (!response.ok) {
-          throw new Error("Unable to load your parcels. Please try again.");
+          throw new Error(data.message || "Unable to load your parcels. Please try again.");
         }
 
         if (active) {
           setParcels(data.parcels || []);
         }
-      } catch {
+      } catch (err) {
         if (active) {
-          setError("Unable to load your parcels. Please try again.");
+          setError(err.message || "Unable to load your parcels. Please try again.");
         }
       } finally {
         if (active) setLoading(false);
@@ -67,29 +61,25 @@ export default function MyParcelsPage() {
     return () => {
       active = false;
     };
-  }, [token, logout, navigate]);
+  }, [customer?._id, reloadKey]);
 
-  async function handleCancel(trackingId) {
-    const parcel = parcels.find(
-      (item) => item.trackingId === trackingId
-    );
+  useEffect(() => {
+    const refresh = () => setReloadKey((key) => key + 1);
+    window.addEventListener("swiftparcel:parcels-changed", refresh);
+    return () => window.removeEventListener("swiftparcel:parcels-changed", refresh);
+  }, []);
 
-    if (!parcel?._id) return;
-
-    setCancelling(trackingId);
+  async function handleCancel(parcelId) {
+    const parcel = parcels.find((item) => item._id === parcelId);
+    if (!parcel?._id || parcel.status !== "booked") return;
+    setCancelling(parcelId);
+    setActionError("");
 
     try {
       const { response, data } = await apiRequest(
         `/api/v1/parcels/${parcel._id}/cancel`,
-        { method: "PATCH" },
-        token
+        { method: "PATCH", authRequired: true }
       );
-
-      if (response.status === 401) {
-        logout();
-        navigate("/", { replace: true });
-        return;
-      }
 
       if (!response.ok) {
         throw new Error(data.message || "Unable to cancel parcel.");
@@ -97,13 +87,9 @@ export default function MyParcelsPage() {
 
       const updatedParcel = data.parcel;
 
-      setParcels((current) =>
-        current.map((item) =>
-          item._id === parcel._id ? updatedParcel : item
-        )
-      );
+      setParcels((current) => current.map((item) => item._id === parcel._id ? { ...item, ...updatedParcel } : item));
     } catch (err) {
-      alert(err.message || "Unable to cancel parcel. Please try again.");
+      setActionError(err.message || "Unable to cancel parcel. Please try again.");
     } finally {
       setCancelling("");
     }
@@ -166,6 +152,8 @@ export default function MyParcelsPage() {
         </div>
       </div>
 
+      {actionError && <p className="form-error action-error" role="alert">{actionError}</p>}
+
       <div className="list-toolbar">
         <div>
           <h2>Your delivery list</h2>
@@ -214,16 +202,15 @@ export default function MyParcelsPage() {
             <div key={parcel._id}>
               <ParcelCard
                 trackingId={parcel.trackingId}
+                parcelId={parcel._id}
                 destinationCity={parcel.destinationCity}
                 weightKg={parcel.weightKg}
                 serviceType={parcel.serviceType}
                 status={parcel.status}
                 charge={parcel.charge}
                 onCancel={handleCancel}
+                cancelling={cancelling === parcel._id}
               />
-              {cancelling === parcel.trackingId && (
-                <small> Cancelling parcel...</small>
-              )}
             </div>
           ))}
         </div>

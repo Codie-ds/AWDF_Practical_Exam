@@ -18,12 +18,14 @@ const statusLabels = {
 
 export default function ParcelCard({
   trackingId,
+  parcelId,
   destinationCity,
   weightKg,
   serviceType,
   status,
   charge,
   onCancel,
+  cancelling = false,
 }) {
   const badgeColor = statusColors[status] || "gray";
 
@@ -55,8 +57,8 @@ export default function ParcelCard({
           <span className="service-caption">{serviceType === "express" ? "Priority handling" : "Standard delivery"}</span>
         </div>
         {status === "booked" && (
-          <button className="cancel-button" onClick={() => onCancel(trackingId)}>
-            <X size={14} /> Cancel
+          <button className="cancel-button" onClick={() => onCancel(parcelId)} disabled={cancelling}>
+            <X size={14} /> {cancelling ? "Cancelling…" : "Cancel"}
           </button>
         )}
       </div>

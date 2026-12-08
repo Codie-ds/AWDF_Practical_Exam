@@ -1,38 +1,43 @@
-import { createContext, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 const AuthContext = createContext(null);
 
-export function AuthProvider({ children }) {
-  const [customer, setCustomer] = useState(() => {
+function readCustomer() {
+  try {
     const saved = localStorage.getItem("swiftparcel_customer");
     return saved ? JSON.parse(saved) : null;
-  });
-  const [token, setToken] = useState(() => localStorage.getItem("swiftparcel_token") || "");
-  const [role, setRole] = useState(() => localStorage.getItem("swiftparcel_role") || "");
+  } catch {
+    localStorage.removeItem("swiftparcel_customer");
+    return null;
+  }
+}
 
-  function login(user, authToken, userRole) {
+export function AuthProvider({ children }) {
+  const [customer, setCustomer] = useState(readCustomer);
+  const [token, setToken] = useState(() => localStorage.getItem("swiftparcel_token") || "");
+  const role = customer?.role || "";
+
+  const login = useCallback((user, authToken) => {
+    if (!user || !authToken) throw new Error("The server returned an incomplete login response.");
     setCustomer(user);
     setToken(authToken);
-    setRole(userRole);
     localStorage.setItem("swiftparcel_customer", JSON.stringify(user));
     localStorage.setItem("swiftparcel_token", authToken);
-    localStorage.setItem("swiftparcel_role", userRole);
-  }
+  }, []);
 
-  function logout() {
+  const logout = useCallback(() => {
     setCustomer(null);
     setToken("");
-    setRole("");
     localStorage.removeItem("swiftparcel_customer");
     localStorage.removeItem("swiftparcel_token");
-    localStorage.removeItem("swiftparcel_role");
-  }
+  }, []);
 
-  const value = useMemo(
-    () => ({ customer, token, role, login, logout }),
-    [customer, token, role]
-  );
+  useEffect(() => {
+    window.addEventListener("swiftparcel:session-expired", logout);
+    return () => window.removeEventListener("swiftparcel:session-expired", logout);
+  }, [logout]);
 
+  const value = useMemo(() => ({ customer, token, role, login, logout }), [customer, token, role, login, logout]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
