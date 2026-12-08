@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # SwiftParcel — Task 1 (React Component Architecture)
 
 A polished React + Vite frontend for the ITUE301 SwiftParcel practical examination.
@@ -51,3 +52,6 @@ Example: 2 kg express = (50 + 20 × 2) × 1.5 = ₹135.
 
 ## Important exam note
 Task 2 will replace the local demo parcel data and demo login with the Express API. Keep ParcelCard presentational: it receives data and a callback and must not call the API itself.
+=======
+# AWDF_Practical_Exam
+>>>>>>> 5ae7cede20f6815217b92263ca2c4ab688d418c5
